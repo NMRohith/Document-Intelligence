@@ -1,0 +1,2 @@
+# Railway looks for this file here. The real list is in the backend folder.
+-r backend/requirements.txt

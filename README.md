@@ -197,3 +197,15 @@ cd ../backend
 python -m uvicorn app.main:app
 ```
 Then open http://localhost:8000. Build again after each change to the frontend.
+
+## Putting it online (Railway)
+
+`railpack.json` tells Railway how to build the website, install the Python packages and start the app.
+
+1. In [Railway](https://railway.com), create a project from this GitHub repository.
+2. Add these variables to the service: `GEMINI_API_KEY`, `PINECONE_API_KEY`, `FIREBASE_PROJECT_ID`,
+   `OWNER_EMAIL`, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID`, and
+   `UPLOAD_DIR=/data/uploads` and `USERS_DB=/data/users.db`.
+3. Add a volume to the service with the mount path `/data`. Files stored there survive a restart.
+4. Deploy, then generate a domain in the service's settings, under Networking.
+5. Add that domain to the Authorized domains in Firebase.
