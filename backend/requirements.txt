@@ -1,0 +1,10 @@
+fastapi==0.168.0
+uvicorn[standard]==0.56.0
+python-multipart==0.0.34   # required by FastAPI for file uploads (multipart/form-data)
+python-dotenv==1.2.4       # loads settings from a .env file
+pymupdf==2.2               # reads text and tables from PDFs
+python-docx==1.2.0         # reads Word documents
+google-genai==3.9.0        # Gemini: creates embeddings
+google-auth==2.63.5       # checks that sign-in tokens are genuine
+requests==2.34.2           # used by google-auth to download Google's public keys
+pinecone==7.3.0            # vector database (8+ is blocked by Windows Smart App Control)

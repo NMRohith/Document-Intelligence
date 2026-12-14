@@ -1,0 +1,70 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/* The look of the whole app. Change these values to re-colour it:
+   classes like bg-brand-700 and text-brand-600 use them. */
+@theme {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --color-brand-50: #eff5ff;
+  --color-brand-100: #dbe8fe;
+  --color-brand-200: #bfd6fe;
+  --color-brand-400: #609afa;
+  --color-brand-500: #3478f0;
+  --color-brand-600: #1f5fdb;
+  --color-brand-700: #1b4db3;
+  --color-brand-900: #142850;
+  --color-brand-950: #0b1730;
+}
+
+/* Building blocks that are used on several pages. */
+@layer components {
+  .card {
+    @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
+  }
+  .button {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-50;
+  }
+  .button-light {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50;
+  }
+  .input {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 focus:outline-none;
+  }
+}
+
+/* Gemini's answers arrive as Markdown. Tailwind removes the default look of headings, lists
+   and tables, so this gives them back inside an answer. */
+.answer {
+  @apply leading-relaxed break-words text-slate-700;
+
+  h1, h2, h3, h4 {
+    @apply mt-5 mb-2 font-semibold text-brand-900;
+  }
+  p, ul, ol {
+    @apply my-2;
+  }
+  ul {
+    @apply list-disc space-y-1.5 pl-5 marker:text-brand-400;
+  }
+  ol {
+    @apply list-decimal space-y-1.5 pl-5 marker:text-brand-500;
+  }
+  strong {
+    @apply font-semibold text-slate-900;
+  }
+  table {
+    @apply w-full text-left text-sm;
+  }
+  th {
+    @apply bg-slate-50 px-3 py-2 font-semibold text-slate-900;
+  }
+  td {
+    @apply border-t border-slate-200 px-3 py-2 align-top;
+  }
+  > :first-child {
+    @apply mt-0;
+  }
+  > :last-child {
+    @apply mb-0;
+  }
+}
