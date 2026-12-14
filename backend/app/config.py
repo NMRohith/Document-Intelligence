@@ -10,9 +10,17 @@ load_dotenv()
 # backend/ folder: relative paths in settings are resolved from here.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# The website, created by "npm run build".
+WEBSITE_DIR = BASE_DIR.parent / "frontend" / "dist"
+
+# Online, point UPLOAD_DIR and USERS_DB to storage that survives a restart.
 UPLOAD_DIR = BASE_DIR / os.getenv("UPLOAD_DIR", "uploads")
+USERS_DB = BASE_DIR / os.getenv("USERS_DB", "users.db")
 MAX_UPLOAD_SIZE_MB = int(os.getenv("MAX_UPLOAD_SIZE_MB", "20"))
 MAX_UPLOAD_SIZE_BYTES = MAX_UPLOAD_SIZE_MB * 1024 * 1024
+# Per user. The daily limit also stops someone from uploading and deleting over and over.
+MAX_DOCUMENTS = int(os.getenv("MAX_DOCUMENTS", "10"))
+DAILY_UPLOAD_LIMIT = int(os.getenv("DAILY_UPLOAD_LIMIT", "10"))
 
 # Chunking, measured in characters (1000 characters is roughly 150-200 English words).
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "1000"))
@@ -34,8 +42,7 @@ FIREBASE_PROJECT_ID = os.getenv("FIREBASE_PROJECT_ID", "").strip()
 
 # Whoever signs in with this email can see the list of users.
 OWNER_EMAIL = os.getenv("OWNER_EMAIL", "").strip().lower()
-USERS_DB = BASE_DIR / "users.db"
-MIN_AGE = int(os.getenv("MIN_AGE", "13"))
+MIN_AGE = int(os.getenv("MIN_AGE", "18"))
 # The free Gemini plan allows 500 requests a day for all users together.
 DAILY_QUESTION_LIMIT = int(os.getenv("DAILY_QUESTION_LIMIT", "50"))
 

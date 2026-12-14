@@ -5,13 +5,15 @@ from pathlib import Path
 import docx
 import pymupdf
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import config
 from app.auth import get_user_id
-from app.main import app
+from app.main import add_website, app
+from app.routers import documents
 from app.schemas import DocumentInfo
-from app.services import embeddings, storage, vector_store
+from app.services import embeddings, storage, users, vector_store
 
 client = TestClient(app)
 
@@ -49,6 +51,7 @@ def temp_upload_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Sign in as "alice" and use a temporary folder instead of backend/uploads."""
     monkeypatch.setattr(app, "dependency_overrides", {get_user_id: lambda: "alice"})
     monkeypatch.setattr(config, "UPLOAD_DIR", tmp_path)
+    monkeypatch.setattr(config, "USERS_DB", tmp_path / "users.db")
     alice_folder = tmp_path / "alice"
     alice_folder.mkdir()
     return alice_folder
@@ -239,6 +242,63 @@ def test_rejects_too_large_file(
 
     assert response.status_code == 413
     assert list(temp_upload_dir.iterdir()) == []  # partial file was cleaned up
+
+
+def test_limits_how_many_documents_a_user_keeps(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(config, "MAX_DOCUMENTS", 1)
+    document_id = upload("one.txt", b"Cats").json()["id"]
+
+    response = upload("two.txt", b"Dogs")
+    assert response.status_code == 409
+    assert "up to 1 documents" in response.json()["detail"]
+
+    client.delete(f"/api/documents/{document_id}")
+    assert upload("two.txt", b"Dogs").status_code == 201
+
+
+def test_daily_upload_limit_counts_deleted_documents(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(config, "DAILY_UPLOAD_LIMIT", 2)
+    for _ in range(2):
+        document_id = upload("cats.txt", b"Cats").json()["id"]
+        client.delete(f"/api/documents/{document_id}")
+    assert upload("cats.txt", b"Cats").status_code == 429
+
+    monkeypatch.setitem(app.dependency_overrides, get_user_id, lambda: "bob")
+    assert upload("cats.txt", b"Cats").status_code == 201  # other users are not affected
+
+    monkeypatch.setitem(app.dependency_overrides, get_user_id, lambda: "alice")
+    monkeypatch.setattr(users, "today", lambda: "2999-01-01")  # the next day
+    assert upload("cats.txt", b"Cats").status_code == 201
+
+
+def test_a_searchable_document_is_not_indexed_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    document_id = upload("cats.txt", b"Cats").json()["id"]
+
+    def fail(texts: list[str]) -> None:
+        raise AssertionError("Gemini should not have been called")
+
+    monkeypatch.setattr(embeddings, "embed_chunks", fail)
+    assert client.post(f"/api/documents/{document_id}/index").json()["indexed"] is True
+
+
+def test_serves_the_website_next_to_the_api(tmp_path: Path) -> None:
+    website = tmp_path / "dist"
+    (website / "assets").mkdir(parents=True)
+    (website / "index.html").write_text("<h1>The website</h1>")
+    (website / "assets" / "app.js").write_text("let a = 1")
+    (tmp_path / "secret.txt").write_text("secret")
+    one_app = FastAPI()
+    one_app.include_router(documents.router)
+    add_website(one_app, website)
+    visitor = TestClient(one_app)
+
+    for path in ["/", "/chat", "/documents"]:
+        assert "The website" in visitor.get(path).text
+    assert visitor.get("/assets/app.js").text == "let a = 1"
+    assert visitor.get("/assets/missing.js").status_code == 404
+    assert visitor.get("/api/unknown").status_code == 404
+    for path in ["/%2e%2e/secret.txt", "/assets/%2e%2e/%2e%2e/secret.txt"]:
+        assert "secret" not in visitor.get(path).text
 
 
 def test_strips_folders_from_filename() -> None:

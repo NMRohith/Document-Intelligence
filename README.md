@@ -35,7 +35,8 @@ answer in the chunks, or when the answer cites no source.
 | 8 | Word (.docx), text and Markdown files; **tables** keep their rows and columns | ✅ Done |
 | 9 | **Pictures and scanned pages** read with Gemini; answers can show pictures, tables and charts; email sign-in; new design | ✅ Done |
 | 10 | **Profiles** (name, date of birth, profession), a **People** page for the owner, a daily question limit per user | ✅ Done |
-| Later | Ideas: Docker, deployment | |
+| 11 | **Ready to go online**: one app serves the website and the API; upload limits per user; 18+; privacy notice | ✅ Done |
+| Later | Put it online | |
 
 ## Project structure
 
@@ -177,10 +178,22 @@ needs a sign-in with `OWNER_EMAIL`, and the email must be verified (Google does 
 anyone could create a password account with the owner's address.
 
 Each user can ask `DAILY_QUESTION_LIMIT` questions a day (50 unless you change it in `.env`), so that one
-person can't use up the free Gemini plan for everybody.
+person can't use up the free Gemini plan for everybody. For the same reason, a user can keep
+`MAX_DOCUMENTS` documents (10) and upload `DAILY_UPLOAD_LIMIT` files a day (10).
 
 ## How the frontend talks to the backend
 
 The React app calls relative URLs like `/api/documents/upload`. In development, Vite's proxy
 (`vite.config.ts`) forwards anything under `/api` to FastAPI on port 8000. The browser sees a
 single origin, so the backend needs no CORS configuration.
+
+Online there is no Vite. `npm run build` turns the website into plain files in `frontend/dist`, and
+FastAPI serves them next to the API (`main.py`), again from one address. To try it on your computer:
+
+```powershell
+cd frontend
+npm run build
+cd ../backend
+python -m uvicorn app.main:app
+```
+Then open http://localhost:8000. Build again after each change to the frontend.

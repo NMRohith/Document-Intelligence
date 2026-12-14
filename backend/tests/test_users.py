@@ -54,7 +54,7 @@ def test_profile_is_empty_at_first_then_saved_and_changed() -> None:
         ({"profession": "x" * 81}, 422),
         ({"birth_date": "not a date"}, 422),
         ({"birth_date": "2999-01-01"}, 400),  # in the future
-        ({"birth_date": str(date.today().year - 5) + "-01-01"}, 400),  # too young
+        ({"birth_date": str(date.today().year - 17) + "-01-01"}, 400),  # too young
         ({"birth_date": "1800-01-01"}, 400),
     ],
 )

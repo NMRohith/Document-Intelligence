@@ -184,6 +184,9 @@ export default function LoginPage() {
               </TextButton>
             </p>
           )}
+          <p className="mt-6 text-center text-xs text-slate-500">
+            This is a demo project for adults (18+). Please don't upload private documents.
+          </p>
         </div>
       </section>
     </main>

@@ -1,7 +1,7 @@
 """Remembers who uses the app, in a small SQLite database (one file: users.db).
 
 Firebase stores the accounts and passwords. Here we keep the profile that a user fills in,
-when they were last here, and how many questions they asked.
+when they were last here, and how many questions they asked and files they uploaded.
 """
 
 import sqlite3
@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime
 from app import config
 from app.schemas import Profile
 
-CREATE_TABLE = """
+CREATE_TABLES = """
 CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,            -- the user ID from Firebase
     email TEXT NOT NULL,
@@ -24,7 +24,11 @@ CREATE TABLE IF NOT EXISTS users (
     questions_total INTEGER NOT NULL DEFAULT 0,
     questions_today INTEGER NOT NULL DEFAULT 0,
     last_question_day TEXT NOT NULL DEFAULT ''
-)
+);
+CREATE TABLE IF NOT EXISTS uploads (   -- one row per uploaded file
+    user_id TEXT NOT NULL,
+    day TEXT NOT NULL
+);
 """
 
 
@@ -32,7 +36,7 @@ def run(sql: str, *values: object) -> list[sqlite3.Row]:
     """Run one SQL command. The ? marks in it are filled in safely with the values."""
     with closing(sqlite3.connect(config.USERS_DB)) as database, database:
         database.row_factory = sqlite3.Row  # rows can be used like dictionaries
-        database.execute(CREATE_TABLE)
+        database.executescript(CREATE_TABLES)
         return database.execute(sql, values).fetchall()
 
 
@@ -95,6 +99,15 @@ def questions_today(user: sqlite3.Row) -> int:
 
 def questions_left(user: sqlite3.Row) -> int:
     return max(0, config.DAILY_QUESTION_LIMIT - questions_today(user))
+
+
+def count_upload(user_id: str) -> None:
+    run("INSERT INTO uploads (user_id, day) VALUES (?, ?)", user_id, today())
+
+
+def uploads_today(user_id: str) -> int:
+    """Deleted documents count too: reading them already used some of the Gemini quota."""
+    return len(run("SELECT day FROM uploads WHERE user_id = ? AND day = ?", user_id, today()))
 
 
 def age_on(birth_date: date, day: date) -> int:

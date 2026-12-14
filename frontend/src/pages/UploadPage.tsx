@@ -54,6 +54,11 @@ export default function UploadPage() {
         <p className="mt-1 text-slate-600">Up to {MAX_UPLOAD_SIZE_MB} MB per file. Tables, pictures and scanned pages are read too.</p>
       </div>
 
+      <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+        Please don't upload private or confidential documents. Google's Gemini reads them to
+        answer your questions, and on its free plan Google may use them to improve its products.
+      </p>
+
       <FileDropzone onFileSelected={selectFile} disabled={isUploading} />
 
       {file && (

@@ -12,7 +12,14 @@ from google.genai.errors import ServerError
 from app import config
 from app.auth import UserId
 from app.schemas import Chunk, DocumentInfo
-from app.services import document_processing, embeddings, image_reading, storage, vector_store
+from app.services import (
+    document_processing,
+    embeddings,
+    image_reading,
+    storage,
+    users,
+    vector_store,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -26,11 +33,25 @@ def user_folder(user_id: str) -> Path:
     return config.UPLOAD_DIR / user_id
 
 
+def check_upload_limits(user_id: str) -> None:
+    if len(storage.list_documents(user_folder(user_id))) >= config.MAX_DOCUMENTS:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"You can keep up to {config.MAX_DOCUMENTS} documents. Delete one to add another.",
+        )
+    if users.uploads_today(user_id) >= config.DAILY_UPLOAD_LIMIT:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            f"You can upload {config.DAILY_UPLOAD_LIMIT} files a day. Please come back tomorrow.",
+        )
+
+
 # Plain `def` (not `async def`): FastAPI runs these in a worker thread,
 # so the blocking file work doesn't freeze the server.
 @router.post("/upload", status_code=status.HTTP_201_CREATED)
 def upload_document(file: Annotated[UploadFile, File()], user_id: UserId) -> DocumentInfo:
     """Save a document, split its text into chunks and make them searchable."""
+    check_upload_limits(user_id)
     try:
         info = storage.save_file(
             file.file,
@@ -48,6 +69,7 @@ def upload_document(file: Annotated[UploadFile, File()], user_id: UserId) -> Doc
             status.HTTP_500_INTERNAL_SERVER_ERROR, "Could not save the file. Please try again."
         ) from error
 
+    users.count_upload(user_id)
     try:
         info = process_document(user_id, info)
     except document_processing.ProcessingError as error:
@@ -134,6 +156,8 @@ def index_existing_document(document_id: DocumentId, user_id: UserId) -> Documen
     info = storage.load_document(document_id, user_folder(user_id))
     if info is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found.")
+    if info.indexed:  # nothing to do, so don't spend Gemini quota
+        return info
     try:
         return index_document(user_id, info)
     except ServerError as error:

@@ -42,7 +42,7 @@ export async function uploadDocument(
     };
 
     xhr.onerror = () => {
-      reject(new ApiError("Could not reach the server. Is the backend running on port 8000?"));
+      reject(new ApiError("Could not reach the server. Check your connection and try again."));
     };
 
     xhr.send(formData);
@@ -107,7 +107,7 @@ async function getJson<T>(url: string, options?: RequestInit): Promise<T> {
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     throw new ApiError(
-      errorMessage(body) ?? `Request failed (HTTP ${response.status}). Is the backend running?`,
+      errorMessage(body) ?? `Request failed (HTTP ${response.status}). Please try again in a minute.`,
     );
   }
   return body as T;
