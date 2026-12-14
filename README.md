@@ -5,11 +5,32 @@ citations, a "not enough information" fallback, and the passages used shown alon
 
 **Stack:** React + TypeScript + Tailwind · FastAPI · Gemini · Pinecone · PyMuPDF · python-docx · Firebase sign-in
 
-![Chat with a cited answer, a table, a chart and its sources](docs/chat.png)
+## Demo
 
-![Home page](docs/home.png)
+![Demo: upload a report, ask questions, check the sources](docs/demo.gif)
 
-*The screenshots show made-up documents and a sample answer.*
+[Watch it as a video](docs/demo.mp4) (1 minute, no sound), where you can pause and read.
+
+*The answers are real Gemini answers. The people and documents are made up, and waiting times are
+shortened.*
+
+## Screenshots
+
+**Every statement has a citation.** Clicking one opens the passage it came from.
+
+![An answer with citations, next to the passage it is based on](docs/chat.png)
+
+**It doesn't guess.** If the documents don't have the answer, the app says so.
+
+![The app says that it could not find the answer](docs/not-found.png)
+
+| Charts from the numbers in a document | Upload |
+|---|---|
+| ![An answer with a bar chart](docs/chart.png) | ![Upload page](docs/upload.png) |
+| **Documents, with the text that was read** | **Home** |
+| ![Documents page](docs/documents.png) | ![Home page](docs/home.png) |
+| **Sign-in with Google, GitHub or email** | **People page, only for the owner** |
+| ![Sign-in page](docs/sign-in.png) | ![People page](docs/people.png) |
 
 ## How it works
 
